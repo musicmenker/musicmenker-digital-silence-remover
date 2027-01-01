@@ -2,7 +2,7 @@ use clap::Parser;
 use std::path::PathBuf;
 #[derive(Parser, Debug)]
 #[command(
-    version = "1.0.0.0",
+    version = "1.0.1.0",
     about = "Trim only leading/trailing WAV silence. General metadata is not preserved."
 )]
 pub struct Args {

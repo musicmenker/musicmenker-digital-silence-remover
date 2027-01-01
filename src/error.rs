@@ -66,19 +66,16 @@ impl Failure {
             solution,
         )
     }
-    pub fn wav(e: hound::Error, writing: bool) -> Self {
-        match e {
-            hound::Error::IoError(e) => Self::io(e, writing),
-            other => Self::new(
-                if writing {
-                    "WRITE_FAILED"
-                } else {
-                    "INVALID_WAV"
-                },
-                "WAV processing failed",
-                other.to_string(),
-                "Check the file or export it again as 8/16/24/32-bit integer PCM WAV.",
-            ),
-        }
+    pub fn wav(e: waveadapter::WavError, writing: bool) -> Self {
+        Self::new(
+            if writing {
+                "WRITE_FAILED"
+            } else {
+                "INVALID_WAV"
+            },
+            "WAV processing failed",
+            e.to_string(),
+            "Check the file and storage; export supported PCM WAV again if necessary.",
+        )
     }
 }

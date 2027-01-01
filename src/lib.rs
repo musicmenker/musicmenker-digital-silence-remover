@@ -1,6 +1,7 @@
 mod cli;
 mod error;
 mod trim;
+mod wav;
 use clap::{CommandFactory, Parser};
 use error::Failure;
 use serde_json::json;
@@ -9,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
     process::ExitCode,
 };
-pub const VERSION: &str = "1.0.0.0";
+pub const VERSION: &str = "1.0.1.0";
 fn default_output(p: &Path) -> PathBuf {
     let mut name = p.file_stem().unwrap_or_default().to_os_string();
     name.push("_trimmed.wav");

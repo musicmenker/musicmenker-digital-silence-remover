@@ -2,7 +2,7 @@
 
 **English** | [日本語](#日本語)
 
-Remove leading and trailing silence from integer PCM WAV files without changing retained sample values. Two lightweight CLI commands support exact digital silence and adjustable amplitude thresholds, batch processing, silence retention and JSON reports. No audio device or GUI is required.
+Remove leading and trailing silence from integer and IEEE floating-point PCM WAV files without changing retained sample values. Two lightweight CLI commands support exact digital silence and adjustable amplitude thresholds, batch processing, silence retention and JSON reports. No audio device or GUI is required.
 
 [Releases](https://github.com/musicmenker/MusicMenker-Digital-Silence-Remover/releases) · [Issues](https://github.com/musicmenker/MusicMenker-Digital-Silence-Remover/issues)
 
@@ -11,7 +11,7 @@ Remove leading and trailing silence from integer PCM WAV files without changing 
 Download the DEB for your architecture from Releases (repository access required if private). Debian 13 x86_64 is the target environment. Install using the actual downloaded filename:
 
 ```bash
-sudo apt install ./mm-silence-trim_1.0.0-0_amd64.deb
+sudo apt install ./mm-silence-trim_1.0.1-0_amd64.deb
 mm-silence-trim --version
 mm-threshold-trim --version
 ```
@@ -61,11 +61,11 @@ Both ends are selected by default. Direction flags conflict. Common retention op
 
 ## Formats and behavior
 
-RIFF WAV integer PCM: 8, 16, 24 and 32 bits; mono, stereo and compatible multichannel files. Float PCM, compressed WAV, RF64, FLAC, MP3 and OGG are not supported. Sample rate, channel count, bit depth and retained sample values are preserved for supported files. General metadata and specialized channel layouts are not guaranteed to survive WAV reconstruction.
+RIFF WAV integer PCM: 8, 16, 24 and 32 bits; mono, stereo and compatible multichannel files. IEEE Float32/Float64 (plain and extensible) are supported. Compressed WAV, RF64, FLAC, MP3 and OGG are not supported. Sample rate, channel count, bit depth and retained sample values are preserved for supported files. The fmt information and channel mask are retained; general metadata is not preserved.
 
 `[silence][audio][internal silence][audio][silence]` → `[audio][internal silence][audio]`
 
-A frame is silent only if every channel meets the criterion. Exact mode uses zero amplitude (stored value 128 for unsigned 8-bit PCM). Threshold mode uses `floor(2^(bits-1) * 10^(dBFS/20))` and compares absolute sample values inclusively. Start at -80 dBFS and adjust cautiously; higher thresholds may cut quiet musical details. Zero effective threshold produces a warning. At 0 dBFS all valid samples qualify as silence. Milliseconds are rounded up to frames; no silence is added. No normalization, fading, dithering, resampling or noise reduction is performed.
+A frame is silent only if every channel meets the criterion. Exact mode uses zero amplitude (stored value 128 for unsigned 8-bit PCM). Threshold mode uses `floor(2^(bits-1) * 10^(dBFS/20))` and compares absolute sample values inclusively. Start at -80 dBFS and adjust cautiously; higher thresholds may cut quiet musical details. Zero effective threshold produces a warning. For integer PCM, 0 dBFS qualifies all samples. Float uses absolute amplitude <= 10^(dBFS/20), with 1.0 as full scale. Both signed zeros are exact silence; nonzero subnormals are not. NaN and infinity are rejected throughout the input. Float values above 1.0 remain valid and are not clipped. Milliseconds are rounded up to frames; no silence is added. No normalization, fading, dithering, resampling or noise reduction is performed.
 
 | Situation | Behavior |
 |---|---|
@@ -85,8 +85,8 @@ Single input produces an object; multiple inputs produce an array. Logs go to st
 |---|---|
 | `status`, `input`, `output` | success, input path, output path or null |
 | `analyze_only`, `version` | Analysis flag, product version |
-| `sample_rate`, `channels`, `bits_per_sample`, `sample_format` | Hz, channel count, bit depth, integer |
-| `threshold_db`, `effective_threshold` | Requested dBFS or null, integer amplitude |
+| `sample_rate`, `channels`, `bits_per_sample`, `sample_format` | Hz, channel count, bit depth, `integer` or `float` |
+| `threshold_db`, `effective_threshold` | Requested dBFS or null, integer amplitude or floating-point amplitude |
 | `input_frames`, `output_frames` | Original and planned retained frame counts |
 | `input_duration_seconds`, `output_duration_seconds` | Original and planned retained seconds |
 | `leading_silence_frames`, `trailing_silence_frames` | Detected silence |
@@ -107,8 +107,8 @@ Exit codes: 0 success/help/version; 1 processing/report failure; 2 invalid argum
 | `INPUT_NOT_FILE` | Not a regular file | Select a WAV file |
 | `INPUT_EMPTY` | Zero-byte input | Export again |
 | `INPUT_PERMISSION_DENIED` | Cannot read input | Check permissions |
-| `INVALID_WAV` | Invalid or unsupported WAV | Export integer PCM WAV |
-| `UNSUPPORTED_SAMPLE_FORMAT` | Float PCM | Export integer PCM |
+| `INVALID_WAV` | Invalid or unsupported WAV | Export supported PCM WAV |
+| `UNSUPPORTED_SAMPLE_FORMAT` | Unsupported codec | Export supported PCM WAV |
 | `UNSUPPORTED_BIT_DEPTH` | Invalid WAV specification | Use supported bit depth, rate and channels |
 | `CORRUPTED_PCM` | Incomplete or inconsistent PCM | Restore or export again |
 | `NO_AUDIO_FRAMES` | No frames | Check source |
@@ -141,7 +141,7 @@ Update by installing a newer DEB. Uninstall with `sudo apt remove mm-silence-tri
 
 ## Technical and development information
 
-Rust 2024; shared engine scans PCM, then seeks and streams retained frames to a temporary file before publishing without overwrite. Dependencies: hound (WAV), clap (CLI), serde/serde_json (JSON), tempfile (safe output). `src/lib.rs` coordinates commands and reporting; `src/cli.rs` parses options; `src/trim.rs` handles WAV and trimming; `src/error.rs` handles errors; `src/bin/` contains entry points.
+Rust 2024; shared engine scans PCM, then seeks and streams retained frames to a temporary file before publishing without overwrite. Dependencies: waveadapter (WAV), clap (CLI), serde/serde_json (JSON), tempfile (safe output). `src/lib.rs` coordinates commands and reporting; `src/cli.rs` parses options; `src/trim.rs` handles WAV and trimming; `src/error.rs` handles errors; `src/bin/` contains entry points.
 
 ```bash
 ./install-dependencies.sh
@@ -164,7 +164,7 @@ Copyright © 2026 MusicMenker.
 
 [English](#musicmenker-digital-silence-remover) | **日本語**
 
-整数PCM WAVの先頭・末尾の無音を、保持対象のサンプル値を変更せず除去する軽量CLIです。完全無音・閾値方式、一括処理、無音保持、JSON出力に対応します。GUIや音声デバイスは不要です。
+整数・IEEE浮動小数点PCM WAVの先頭・末尾の無音を、保持対象のサンプル値を変更せず除去する軽量CLIです。完全無音・閾値方式、一括処理、無音保持、JSON出力に対応します。GUIや音声デバイスは不要です。
 
 [ダウンロード](https://github.com/musicmenker/MusicMenker-Digital-Silence-Remover/releases) · [不具合報告](https://github.com/musicmenker/MusicMenker-Digital-Silence-Remover/issues)
 
@@ -173,7 +173,7 @@ Copyright © 2026 MusicMenker.
 Releasesから対応DEBを取得します（Privateの場合はアクセス権が必要）。対象環境はDebian 13 x86_64です。
 
 ```bash
-sudo apt install ./mm-silence-trim_1.0.0-0_amd64.deb
+sudo apt install ./mm-silence-trim_1.0.1-0_amd64.deb
 mm-silence-trim --version
 mm-threshold-trim --version
 ```
@@ -221,9 +221,9 @@ mm-threshold-trim --version
 
 ## 対応形式・挙動
 
-RIFF WAV整数PCM 8/16/24/32bit、モノラル・ステレオ・互換性のあるマルチチャンネルに対応。浮動小数点PCM、圧縮WAV、RF64、FLAC、MP3、OGGは非対応。対応形式ではサンプルレート・チャンネル数・ビット深度・保持サンプル値を維持します。一般メタデータ・特殊なチャンネル配置は維持保証外です。
+RIFF WAV整数PCM 8/16/24/32bit、モノラル・ステレオ・互換性のあるマルチチャンネルに対応。IEEE Float32/Float64（通常・EXTENSIBLE）にも対応。圧縮WAV、RF64、FLAC、MP3、OGGは非対応。対応形式ではサンプルレート・チャンネル数・ビット深度・保持サンプル値を維持します。fmt情報・チャンネルマスクを保持します。一般メタデータは保持対象外です。
 
-全チャンネルが条件を満たすフレームだけを無音と判定します。完全無音は振幅0（8bit格納値128）。閾値は `floor(2^(bits-1) * 10^(dBFS/20))` 以下の絶対振幅。-80 dBFSを出発点に調整してください。高すぎる閾値は余韻を削る可能性があります。整数閾値0では警告、0 dBFSでは全区間が無音判定されます。msはフレームに切り上げ、無音追加はしません。音量調整・フェード・再サンプリング等は行いません。
+全チャンネルが条件を満たすフレームだけを無音と判定します。完全無音は振幅0（8bit格納値128）。閾値は `floor(2^(bits-1) * 10^(dBFS/20))` 以下の絶対振幅。-80 dBFSを出発点に調整してください。高すぎる閾値は余韻を削る可能性があります。整数閾値0では警告、整数PCMでは0 dBFSで全区間が無音判定されます。Floatは振幅1.0を基準に絶対振幅が10^(dBFS/20)以下を無音判定します。正負ゼロは完全無音、非ゼロの非正規化数は非無音です。NaN・Infinityは入力全体で拒否し、振幅1.0超はクリッピングせず保持します。msはフレームに切り上げ、無音追加はしません。音量調整・フェード・再サンプリング等は行いません。
 
 | 条件 | 挙動 |
 |---|---|
@@ -243,8 +243,8 @@ RIFF WAV整数PCM 8/16/24/32bit、モノラル・ステレオ・互換性のあ�
 |---|---|
 | `status`, `input`, `output` | 成功状態・入力・出力（解析時null） |
 | `analyze_only`, `version` | 解析フラグ・製品版 |
-| `sample_rate`, `channels`, `bits_per_sample`, `sample_format` | Hz・チャンネル数・ビット深度・整数形式 |
-| `threshold_db`, `effective_threshold` | dBFS（完全無音時null）・整数閾値 |
+| `sample_rate`, `channels`, `bits_per_sample`, `sample_format` | Hz・チャンネル数・ビット深度・`integer` または `float` |
+| `threshold_db`, `effective_threshold` | dBFS（完全無音時null）・整数または浮動小数点振幅閾値 |
 | `input_frames`, `output_frames` | 入力・予定保持フレーム |
 | `input_duration_seconds`, `output_duration_seconds` | 入力・予定出力秒数 |
 | `leading_silence_frames`, `trailing_silence_frames` | 検出無音フレーム |
@@ -263,8 +263,8 @@ RIFF WAV整数PCM 8/16/24/32bit、モノラル・ステレオ・互換性のあ�
 | `INPUT_NOT_FILE` | 通常ファイルでない | WAVを指定 |
 | `INPUT_EMPTY` | 空ファイル | 再出力 |
 | `INPUT_PERMISSION_DENIED` | 読込権限不足 | 権限確認 |
-| `INVALID_WAV` | 不正・非対応WAV | 整数PCM WAVへ再出力 |
-| `UNSUPPORTED_SAMPLE_FORMAT` | 浮動小数点PCM | 整数PCMへ変換 |
+| `INVALID_WAV` | 不正・非対応WAV | 対応PCM WAVへ再出力 |
+| `UNSUPPORTED_SAMPLE_FORMAT` | 非対応コーデック | 対応PCM WAVへ再出力 |
 | `UNSUPPORTED_BIT_DEPTH` | 非対応ビット深度等 | 対応形式へ変換 |
 | `CORRUPTED_PCM` | PCM不整合 | 復元・再出力 |
 | `NO_AUDIO_FRAMES` | フレームなし | 元音源確認 |
@@ -297,7 +297,7 @@ RIFF WAV整数PCM 8/16/24/32bit、モノラル・ステレオ・互換性のあ�
 
 ## 技術・開発
 
-Rust 2024。PCMを走査後、保持範囲をシークして一時ファイルに書き出し、上書きなしで確定します。hound（WAV）、clap（CLI）、serde/serde_json（JSON）、tempfile（一時ファイル）を使用。`src/lib.rs` は実行・レポート、`src/cli.rs` は引数、`src/trim.rs` はWAV処理、`src/error.rs` はエラー、`src/bin/` は起動点です。
+Rust 2024。PCMを走査後、保持範囲をシークして一時ファイルに書き出し、上書きなしで確定します。waveadapter（WAV）、clap（CLI）、serde/serde_json（JSON）、tempfile（一時ファイル）を使用。`src/lib.rs` は実行・レポート、`src/cli.rs` は引数、`src/trim.rs` はWAV処理、`src/error.rs` はエラー、`src/bin/` は起動点です。
 
 ```bash
 ./install-dependencies.sh

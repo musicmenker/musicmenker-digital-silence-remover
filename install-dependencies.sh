@@ -5,3 +5,6 @@ cargo about --version >/dev/null 2>&1 || cargo install --locked cargo-about --fe
 cargo deb --version >/dev/null 2>&1 || cargo install --locked cargo-deb
 cargo about --version
 cargo deb --version
+
+cargo audit --version >/dev/null 2>&1 || cargo install --locked cargo-audit
+cargo audit --version
